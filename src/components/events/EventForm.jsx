@@ -6,6 +6,7 @@ import { FormSelect } from '@/components/common/FormSelect'
 import { FormTextarea } from '@/components/common/FormTextarea'
 import { PrepHint } from '@/components/events/PrepHint'
 import { PlacePicker } from '@/components/events/PlacePicker'
+import { TravelEstimate } from '@/components/events/TravelEstimate'
 import { DeparturePreview } from '@/components/planner/DeparturePreview'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -101,6 +102,7 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel }) {
           <FormSelect className="sm:col-span-2" label="Timezone" options={zoneOptions} value={form.timezone} error={errors.timezone} hint="The date and time above are in this timezone." onChange={set('timezone')} />
           <h3 className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700 sm:col-span-2"><span>Getting ready and getting there</span><span aria-hidden="true" className="h-px flex-1 bg-line" /></h3>
           <FormInput label="Travel duration" type="number" inputMode="numeric" min="1" required suffix="min" placeholder="35" value={form.travelMinutes} error={errors.travelMinutes} onChange={set('travelMinutes')} />
+          <TravelEstimate onUse={(m) => setForm((f) => ({ ...f, travelMinutes: String(m) }))} destinationText={(name) => setForm((f) => ({ ...f, destination: name }))} />
           <FormInput label="Preparation time" type="number" inputMode="numeric" min="0" required suffix="min" value={form.prepMinutes} error={errors.prepMinutes} hint="Time you need to get ready." onChange={set('prepMinutes')} />
           <FormInput label="Arrival buffer" type="number" inputMode="numeric" min="0" required suffix="min" value={form.bufferMinutes} error={errors.bufferMinutes} hint="How early you want to arrive." onChange={set('bufferMinutes')} />
           <PrepHint category={form.category} onUsePrep={(m) => setForm((f) => ({ ...f, prepMinutes: String(m) }))} onUseBuffer={(m) => setForm((f) => ({ ...f, bufferMinutes: String(m) }))} />

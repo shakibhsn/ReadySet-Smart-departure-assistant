@@ -147,10 +147,11 @@ function PlannerBody({ events, initialId, initialOccurrence }) {
               </p>
               <ReadinessPanel view={view} live={live} stale={stale} preview={showingPreview} />
               <div className="grid gap-4 sm:grid-cols-3">
-                <ResultCard icon={Flag} label="Target arrival" time={view.local.targetArrival.time12} formula="Event time − arrival buffer" />
+                <ResultCard icon={Flag} label="Expected arrival" time={view.local.targetArrival.time12} formula="Event time − arrival buffer" />
                 <ResultCard icon={Compass} label="Departure time" time={view.local.departureTime.time12} formula="Target arrival − travel duration" featured />
                 <ResultCard icon={Timer} label="Preparation start" time={view.local.preparationStart.time12} formula="Departure time − preparation time" />
               </div>
+              <p className="text-xs text-muted">These are estimates, not guarantees. They use the travel time saved for this event (an estimate unless you measured it); traffic, delays and weather can change the real times. Expected arrival is when you arrive if you leave at the departure time.</p>
               <Card>
                 <CardHeader>
                   <div>

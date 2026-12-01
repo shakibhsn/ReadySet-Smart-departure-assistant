@@ -82,7 +82,7 @@ export function NextDepartureCard({ plan, onRefresh }) {
             {[
               { label: 'Start preparing', value: local.preparationStart.time12 },
               { label: 'Leave at', value: local.departureTime.time12, strong: true },
-              { label: 'Target arrival', value: local.targetArrival.time12 },
+              { label: 'Expected arrival', value: local.targetArrival.time12 },
             ].map(({ label, value, strong }) => (
               <div key={label} className={`rounded-xl px-3 py-3 ${strong ? 'bg-surface text-ink' : 'bg-white/10'}`}>
                 <dt className={`text-[11px] font-semibold uppercase tracking-wide ${strong ? 'text-brand-600' : 'text-brand-200'}`}>{label}</dt>

@@ -4,7 +4,7 @@ import { timelineProgress } from '@/utils/departureStatus'
 const STEPS = [
   { key: 'preparationStart', label: 'Preparation starts' },
   { key: 'departureTime', label: 'Leave home' },
-  { key: 'targetArrival', label: 'Target arrival' },
+  { key: 'targetArrival', label: 'Expected arrival' },
   { key: 'eventStart', label: 'Event starts' },
 ]
 

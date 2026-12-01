@@ -43,7 +43,7 @@ describe('NextDepartureCard', () => {
     expect(card).toHaveTextContent('Hall B')
     expect(card).toHaveTextContent(`Start preparing${plan.local.preparationStart.time12}`)
     expect(card).toHaveTextContent(`Leave at${plan.local.departureTime.time12}`)
-    expect(card).toHaveTextContent(`Target arrival${plan.local.targetArrival.time12}`)
+    expect(card).toHaveTextContent(`Expected arrival${plan.local.targetArrival.time12}`)
     expect(card).toHaveTextContent(plan.local.eventStart.time12)
     expect(within(card).getByText('Upcoming')).toBeInTheDocument()
     expect(card).toHaveTextContent(plan.explanation)
@@ -273,7 +273,7 @@ describe('Departure Planner', () => {
     expect(steps[0]).toHaveTextContent(time12(new Date(start.getTime() - 75 * MIN), TZ))
     expect(steps[1]).toHaveTextContent('Leave home')
     expect(steps[1]).toHaveTextContent(time12(new Date(start.getTime() - 45 * MIN), TZ))
-    expect(steps[2]).toHaveTextContent('Target arrival')
+    expect(steps[2]).toHaveTextContent('Expected arrival')
     expect(steps[3]).toHaveTextContent('Event starts')
     expect(steps[3]).toHaveTextContent(time12(start, TZ))
 
