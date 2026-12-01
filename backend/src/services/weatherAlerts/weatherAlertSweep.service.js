@@ -82,12 +82,7 @@ export async function runWeatherAlertSweep(now = new Date(), deps = {}) {
           continue
         }
         result.checked += 1
-        let forecast = null
-        try {
-          forecast = await getForecast(location)
-        } catch {
-          forecast = null // a provider problem never breaks the sweep; no alert is sent without a forecast
-        }
+        const forecast = await getForecast(location).catch(() => null) // a provider problem never breaks the sweep; no alert is sent without a forecast
         const outcome = evaluateWeatherAlert({ forecast, departureTime: plan.departureTime, eventStart: start, place: location.name ?? occ.destination, prefs, now, zone: occ.timezone })
         if (!outcome.alert) {
           result.skipped[outcome.skipped] = (result.skipped[outcome.skipped] ?? 0) + 1
