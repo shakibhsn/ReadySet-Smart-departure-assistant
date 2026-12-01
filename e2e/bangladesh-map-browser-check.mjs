@@ -7,7 +7,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 const OUT = process.argv[2]
-const API = process.argv[3] ?? 'http://localhost:4101/api'
+const API = process.argv[3] ?? `http://localhost:${process.env.E2E_API_PORT ?? 4111}/api`
 const APP = process.argv[4] ?? 'http://localhost:4173'
 const EDGE = process.argv[5] ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const PORT = 9336
