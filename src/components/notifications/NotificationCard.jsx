@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { AlarmClock, AlarmClockOff, CalendarDays, Check, Info, Route, Trash2 } from 'lucide-react'
+import { AlarmClock, AlarmClockOff, CalendarDays, Check, CloudRain, Info, Route, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { NOTIFICATION_CATEGORIES } from '@/data/notifications'
 import { formatRelative } from '@/utils/format'
@@ -9,6 +9,7 @@ const ICONS = {
   departure: { icon: Route, tone: 'bg-brand-50 text-brand-600' },
   preparation: { icon: AlarmClock, tone: 'bg-accent-50 text-accent-600' },
   event: { icon: CalendarDays, tone: 'bg-sky-50 text-sky-600' },
+  weather: { icon: CloudRain, tone: 'bg-amber-50 text-amber-700' },
   system: { icon: Info, tone: 'bg-slate-100 text-slate-500' },
 }
 

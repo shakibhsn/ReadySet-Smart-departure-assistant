@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/common/LoadingSkeleton'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
+import { WeatherAlertPreferencesCard } from '@/components/settings/WeatherAlertPreferencesCard'
 import { useNotifications } from '@/hooks/useNotifications'
 
 const TYPES = [
@@ -26,6 +27,7 @@ export function NotificationPreferencesCard() {
   const { prefs, savePrefs, permission, enableBrowser, disableBrowser, actionError } = useNotifications()
 
   return (
+    <div className="space-y-6">
     <Card>
       <CardHeader>
         <div>
@@ -79,5 +81,7 @@ export function NotificationPreferencesCard() {
         )}
       </CardContent>
     </Card>
+    <WeatherAlertPreferencesCard />
+    </div>
   )
 }

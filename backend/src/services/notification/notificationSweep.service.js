@@ -1,6 +1,7 @@
 import { prisma } from '../../config/database.js'
 import { logger } from '../../utils/logger.js'
 import { occurrencesOf } from '../occurrence.js'
+import { runWeatherAlertSweep } from '../weatherAlerts/weatherAlertSweep.service.js'
 import { GRACE_MINUTES, MIN, dueNotifications } from './notificationRules.js'
 
 /**
@@ -92,6 +93,11 @@ export function startNotificationScheduler({ intervalMs = SWEEP_INTERVAL_MS } = 
     running = true
     try {
       const created = await runNotificationSweep()
+      try {
+        await runWeatherAlertSweep() // a weather problem must never stop the reminders above
+      } catch (err) {
+        logger.error('weather_alerts.sweep_failed', { code: err?.code ?? err?.name })
+      }
       await purgeOldNotifications()
       if (created > 0) logger.info('notifications.sweep', { created })
     } catch (err) {

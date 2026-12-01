@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import { expandOccurrences } from './recurrence.service.js'
 
 // PURE (no database, no clock). The ONE place where "which occurrences does this event have?" is answered:
@@ -65,4 +66,18 @@ export function isGeneratedOccurrence(event, instant) {
 /** The next occurrence at or after `from` (skipped ones are never returned), or null. */
 export function nextOccurrence(event, from, horizonDays = 366) {
   return occurrencesOf(event, from, new Date(from.getTime() + horizonDays * DAY), { max: 1 })[0] ?? null
+}
+
+/**
+ * When a series' clock time or timezone is edited, its existing exceptions (skipped / edited occurrences) must follow
+ * the occurrences they were made for. An exception is keyed by the instant the occurrence WAS generated at, so a
+ * changed series would otherwise orphan it and a skipped day would silently come back.
+ * Maps that old instant to the same LOCAL calendar day at the series' NEW local time and zone.
+ * @param oldInstant  Date the exception is currently keyed to
+ * @param oldZone     the series' previous IANA zone
+ * @param newStart    Luxon DateTime of the series' new start (carries the new zone and the new local clock time)
+ */
+export function remapExceptionKey(oldInstant, oldZone, newStart) {
+  const day = DateTime.fromJSDate(oldInstant, { zone: oldZone })
+  return DateTime.fromObject({ year: day.year, month: day.month, day: day.day, hour: newStart.hour, minute: newStart.minute, second: 0, millisecond: 0 }, { zone: newStart.zoneName }).toJSDate()
 }
