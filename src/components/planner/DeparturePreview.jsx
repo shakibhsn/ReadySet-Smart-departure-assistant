@@ -12,7 +12,7 @@ export function DeparturePreview({ view, loading = false, error = null, title = 
   const steps = local && [
     { label: 'Start preparing', at: local.preparationStart, dot: 'bg-brand-300' },
     { label: 'Leave home', at: local.departureTime, dot: 'bg-brand-600', strong: true },
-    { label: 'Target arrival', at: local.targetArrival, dot: 'bg-accent-500' },
+    { label: 'Expected arrival', at: local.targetArrival, dot: 'bg-accent-500' },
     { label: 'Event starts', at: local.eventStart, dot: 'bg-slate-300' },
   ]
 

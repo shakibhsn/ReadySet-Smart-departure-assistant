@@ -9,6 +9,7 @@ import { occurrenceRouter, scheduleRouter, templateRouter } from './routes/sched
 import { forgotRouter, packingRouter, packingTemplatesRouter, placesRouter } from './routes/packing.routes.js'
 import { prepEventRouter, prepProfileRouter } from './routes/prep.routes.js'
 import { createExploreRouters } from './routes/explore.routes.js'
+import { createRoutingRouter } from './routes/routing.routes.js'
 import { analyticsRouter, weekRouter } from './routes/analytics.routes.js'
 import { createAssistantRouter } from './routes/assistant.routes.js'
 import notificationRoutes from './routes/notification.routes.js'
@@ -42,6 +43,7 @@ export function createApp(options = {}) {
   app.use('/api/weather', explore.weather)
   app.use('/api/locations', explore.locations)
   app.use('/api/places', explore.places)
+  app.use('/api/routing', createRoutingRouter(options))
   app.use('/api/places', placesRouter)
   app.use('/api/packing-templates', packingTemplatesRouter)
   app.use('/api/packing', packingRouter)

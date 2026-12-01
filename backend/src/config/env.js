@@ -51,6 +51,11 @@ const schema = z.object({
   // One URL, or several separated by commas (tried in order: the main server can be slow, so a mirror is the fallback).
   OVERPASS_URL: blank(z.string().default('https://overpass-api.de/api/interpreter,https://overpass.kumi.systems/api/interpreter').refine((v) => v.split(',').map((u) => u.trim()).filter(Boolean).every((u) => z.url().safeParse(u).success), 'must be one or more valid URLs separated by commas')),
 
+  // Travel-time estimates (Smart Departure): none = off (users enter the time themselves). The key is a secret: backend/.env only, never VITE_*.
+  ROUTING_PROVIDER: blank(z.enum(['none', 'openrouteservice', 'osrm']).default('none')),
+  ROUTING_API_KEY: blank(z.string().min(10).optional()),
+  ROUTING_URL: blank(z.url('must be a valid URL').optional()),
+
   // OpenRouter (https://openrouter.ai): one key, many models. ASSISTANT_MODEL is an OpenRouter model id such as openai/gpt-5.2.
   OPENROUTER_API_KEY: blank(z.string().min(10).optional()),
   ASSISTANT_MODEL: blank(z.string().min(3).max(100).regex(/^[A-Za-z0-9._:/-]+$/, 'must be an OpenRouter model id such as openai/gpt-5.2').default('openai/gpt-5.2')),
@@ -95,6 +100,15 @@ function loadEnv() {
   // refuse to start in production if it leaked in, so a local shadow URL can never be inherited there.
   if (env.NODE_ENV === 'production' && process.env.SHADOW_DATABASE_URL) {
     console.error('Refusing to start: SHADOW_DATABASE_URL must not be set in production (it is for local `prisma migrate dev` only).')
+    process.exit(1)
+  }
+  // ---- Routing configuration safety checks (names only, never values) ----
+  const routingProblems = []
+  if (env.ROUTING_PROVIDER === 'openrouteservice' && !env.ROUTING_API_KEY) routingProblems.push('ROUTING_API_KEY is required when ROUTING_PROVIDER=openrouteservice')
+  if (env.ROUTING_PROVIDER === 'osrm' && !env.ROUTING_URL) routingProblems.push('ROUTING_URL is required when ROUTING_PROVIDER=osrm')
+  if (env.ROUTING_PROVIDER === 'osrm' && env.NODE_ENV === 'production' && /router\.project-osrm\.org/i.test(env.ROUTING_URL ?? '')) routingProblems.push('the public OSRM demo server may not be used in production (run your own OSRM or use openrouteservice)')
+  if (routingProblems.length > 0) {
+    console.error(`Invalid routing configuration:\n${routingProblems.map((p) => `  - ${p}`).join('\n')}`)
     process.exit(1)
   }
   // ---- Email configuration safety checks (names only, never values) ----
