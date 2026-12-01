@@ -3,7 +3,7 @@ import { prisma, supportsField } from '../config/database.js'
 import { AppError } from '../utils/apiResponse.js'
 import { DEFAULT_TIMEZONE, isDateString, localParts, parseStart, startOfLocalDay, toZone } from '../utils/timezone.js'
 import { invalidateEventReminders } from './notification/notification.service.js'
-import { occurrencesOf } from './occurrence.js'
+import { occurrencesOf, remapExceptionKey } from './occurrence.js'
 import { nthOccurrence } from './recurrence.service.js'
 
 // SECURITY (IDOR): every query below filters by `userId`, which always comes from the verified JWT
@@ -236,6 +236,8 @@ export async function updateEvent(userId, id, input) {
     ['travelDurationMinutes', 'preparationMinutes', 'arrivalBufferMinutes'].some((k) => input[k] !== undefined && input[k] !== existing[k]) ||
     input.recurrence !== undefined
 
+  const oldStart = toZone(existing.startAt, existing.timezone)
+  const scheduleMoved = timeChanged && (oldStart.hour !== start.hour || oldStart.minute !== start.minute || existing.timezone !== timezone)
   const result = await prisma.$transaction(async (tx) => {
     const ruleId = existing.recurrenceRuleId
     if (ruleChange === null && ruleId) {
@@ -247,6 +249,16 @@ export async function updateEvent(userId, id, input) {
       const created = await tx.recurrenceRule.create({ data: { ...ruleChange, userId } })
       data.recurrenceRuleId = created.id
       data.isRecurring = true
+    }
+    // A changed clock time or zone moves where the series' occurrences fall: carry skipped / edited occurrences along
+    // (otherwise a cancelled day would silently come back after the series is edited).
+    if (scheduleMoved && existing.recurrenceRuleId) {
+      const exceptions = await tx.eventException.findMany({ where: { eventId: id, userId } })
+      if (exceptions.length > 0) {
+        const moved = exceptions.map(({ id: _id, createdAt: _c, updatedAt: _u, ...e }) => ({ ...e, originalStart: remapExceptionKey(e.originalStart, existing.timezone, start) }))
+        await tx.eventException.deleteMany({ where: { eventId: id, userId } }) // re-created below (keys may shift by a day or more, so no in-place update)
+        await tx.eventException.createMany({ data: moved })
+      }
     }
     const updated = await tx.event.update({ where: { id, userId }, data, include: withRule })
     return toPublicEvent(updated)

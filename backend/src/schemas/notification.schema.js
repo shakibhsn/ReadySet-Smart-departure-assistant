@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { LEAD_CHOICES, PRIORITIES, SNOOZE_CHOICES } from '../services/notification/notificationRules.js'
 
-export const NOTIFICATION_CATEGORIES = ['departure', 'preparation', 'event', 'system']
+export const NOTIFICATION_CATEGORIES = ['departure', 'preparation', 'event', 'weather', 'system']
 
 export const idParamSchema = z.object({ id: z.uuid('Invalid notification id') })
 
