@@ -1,0 +1,34 @@
+--- a/backend/prisma/schema.prisma
++++ b/backend/prisma/schema.prisma
+@@ model UserPreference
++  // Weather-aware departure alerts and the email reminder timing (Phases 4 and 6).
++  weatherAlertsEnabled     Boolean @default(true) @map("weather_alerts_enabled")
++  weatherRainThreshold     Int     @default(60) @map("weather_rain_threshold")
++  weatherAlertLeadMinutes  Int     @default(120) @map("weather_alert_lead_minutes")
++  emailReminderLeadMinutes Int     @default(0) @map("email_reminder_lead_minutes")
++  // (the user relation gets: pushSubscriptions on User, below)
+@@ model Event
+   destination           String?  @db.VarChar(255)
++  // Map position of the destination (both or neither; enforced by a CHECK constraint in the migration).
++  destinationLatitude   Float?   @map("destination_latitude")
++  destinationLongitude  Float?   @map("destination_longitude")
+@@ model User
++  pushSubscriptions PushSubscription[]
+@@ new model
++model PushSubscription {
++  id            String    @id @default(uuid()) @db.Uuid
++  userId        String    @map("user_id") @db.Uuid
++  endpoint      String    @unique @db.VarChar(1000)
++  p256dh        String    @db.VarChar(200)
++  auth          String    @db.VarChar(60)
++  userAgent     String?   @map("user_agent") @db.VarChar(200)
++  failureCount  Int       @default(0) @map("failure_count")
++  lastSuccessAt DateTime? @map("last_success_at")
++  createdAt     DateTime  @default(now()) @map("created_at")
++  updatedAt     DateTime  @updatedAt @map("updated_at")
++
++  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
++
++  @@index([userId])
++  @@map("push_subscriptions")
++}

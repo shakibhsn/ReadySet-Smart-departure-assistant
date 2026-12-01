@@ -30,6 +30,16 @@ const toPublicRecurrence = (rule, timezone) =>
     : null
 
 /** Public shape. userId and the rule's internal id are never exposed. */
+const COORDINATE_FIELDS = ['destinationLatitude', 'destinationLongitude']
+export const destinationPositionStorable = () => COORDINATE_FIELDS.every((f) => supportsField('Event', f))
+
+/** The optional destination position from the request, as database fields. Refuses (409) rather than silently dropping it. */
+function positionData(input) {
+  if (!COORDINATE_FIELDS.some((f) => input[f] !== undefined)) return {}
+  if (!destinationPositionStorable()) throw new AppError(409, 'Saving a destination position needs a database update that has not been applied yet. The event was not saved.')
+  return { destinationLatitude: input.destinationLatitude ?? null, destinationLongitude: input.destinationLongitude ?? null }
+}
+
 export function toPublicEvent(event, occurrenceStart = null, meta = {}) {
   const start = occurrenceStart ?? event.startAt
   return {
@@ -40,6 +50,7 @@ export function toPublicEvent(event, occurrenceStart = null, meta = {}) {
     timezone: event.timezone,
     ...localParts(start, event.timezone), // localDate / localTime in the EVENT's timezone
     destination: event.destination,
+    ...(event.destinationLatitude !== undefined && { destinationLatitude: event.destinationLatitude, destinationLongitude: event.destinationLongitude }), // only once the position can be stored
     notes: event.notes,
     travelDurationMinutes: event.travelDurationMinutes,
     preparationMinutes: event.preparationMinutes,
@@ -132,7 +143,7 @@ function priorityData(input) {
 }
 
 export async function createEvent(userId, input) {
-  const extra = priorityData(input)
+  const extra = { ...priorityData(input), ...positionData(input) }
   const timezone = input.timezone ?? (await getUserTimezone(userId))
   const start = resolveStart(input.startAt, timezone)
   const rule = input.recurrence ? buildRuleData(input.recurrence, start, timezone) : null
@@ -221,7 +232,12 @@ export async function updateEvent(userId, id, input) {
     ruleChange = buildRuleData({ frequency: old.frequency, interval: old.interval, daysOfWeek: old.daysOfWeek.length ? old.daysOfWeek : undefined, ...(old.occurrenceCount ? { count: old.occurrenceCount } : { endsOn }) }, start, timezone)
   }
 
-  const data = { ...priorityData(input) }
+  const data = { ...priorityData(input), ...positionData(input) }
+  // A new destination text without a new position must not keep the OLD place's position (it would point somewhere else).
+  if (input.destination !== undefined && input.destination !== existing.destination && input.destinationLatitude === undefined && destinationPositionStorable()) {
+    data.destinationLatitude = null
+    data.destinationLongitude = null
+  }
   for (const key of ['title', 'category', 'destination', 'notes', 'travelDurationMinutes', 'preparationMinutes', 'arrivalBufferMinutes', 'durationMinutes']) {
     if (input[key] !== undefined) data[key] = input[key]
   }

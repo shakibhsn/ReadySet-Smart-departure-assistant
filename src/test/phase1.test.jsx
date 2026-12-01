@@ -259,3 +259,13 @@ describe('ConflictsCard', () => {
     expect(await screen.findByText(/overlaps "Meeting"/)).toBeInTheDocument()
   })
 })
+
+describe('destination position in the event payload', () => {
+  const base = () => ({ ...emptyEventForm({ timezone: 'Asia/Dhaka' }), title: 'Meeting', category: 'business', date: '2030-05-10', startTime: '10:00', travelMinutes: '30', destination: 'Motijheel' })
+  it('is sent only when the place was picked and the text still matches it', () => {
+    expect(formToPayload({ ...base(), destPosition: { name: 'Motijheel', latitude: 23.73, longitude: 90.42 } })).toMatchObject({ destinationLatitude: 23.73, destinationLongitude: 90.42 })
+    expect('destinationLatitude' in formToPayload({ ...base(), destPosition: { name: 'Motijheel', latitude: 23.73, longitude: 90.42 }, destination: 'Motijheel Dhaka' })).toBe(false) // text edited: the position no longer applies
+    expect('destinationLatitude' in formToPayload(base())).toBe(false)
+    expect('destinationLatitude' in formToPayload({ ...base(), destPosition: null })).toBe(false)
+  })
+})

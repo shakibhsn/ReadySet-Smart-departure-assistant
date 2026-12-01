@@ -7,7 +7,8 @@ export const MIN = 60_000
 export const UPCOMING_LEAD_MINUTES = 60
 export const GRACE_MINUTES = 30 // a reminder missed by more than this (e.g. server was down) is skipped, never sent late
 export const LEAD_CHOICES = [5, 10, 15, 30]
-export const REMINDER_TYPES = ['UPCOMING', 'PREP_SOON', 'PREP_NOW', 'DEPARTURE_SOON', 'DEPARTURE_NOW', 'CHECKLIST', 'WEATHER_ALERT']
+export const REMINDER_TYPES = ['UPCOMING', 'PREP_SOON', 'PREP_NOW', 'DEPARTURE_SOON', 'DEPARTURE_NOW', 'CHECKLIST']
+export const NOTIFICATION_TYPES = [...REMINDER_TYPES, 'WEATHER_ALERT'] // reminders from the departure plan, plus weather alerts
 
 const clock = (date, timeZone) => new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone }).format(date).replace(/\s+/g, ' ')
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -68,7 +69,7 @@ export function dueNotifications({ event, start, prefs, pendingCount = 0, now = 
 export const PRIORITIES = ['normal', 'high', 'urgent']
 const PRIORITY_BY_TYPE = { DEPARTURE_NOW: 'urgent', PREP_NOW: 'high', DEPARTURE_SOON: 'high', CHECKLIST: 'high', WEATHER_ALERT: 'high' }
 export const priorityFor = (type) => PRIORITY_BY_TYPE[type] ?? 'normal'
-export const typesWithPriority = (priority) => REMINDER_TYPES.filter((t) => priorityFor(t) === priority)
+export const typesWithPriority = (priority) => NOTIFICATION_TYPES.filter((t) => priorityFor(t) === priority)
 
 // ---------- snooze (PURE: the clock and the occurrence are passed in) ----------
 

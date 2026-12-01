@@ -3,6 +3,8 @@ import { logger } from '../../utils/logger.js'
 import { occurrencesOf } from '../occurrence.js'
 import { runWeatherAlertSweep } from '../weatherAlerts/weatherAlertSweep.service.js'
 import { GRACE_MINUTES, MIN, dueNotifications } from './notificationRules.js'
+import { insertNotifications } from './insert.js'
+import { progressKey, suppressedByProgress } from './progress.js'
 
 /**
  * IN-APP NOTIFICATION SWEEP (the one centralized scheduler)
@@ -55,17 +57,23 @@ export async function runNotificationSweep(now = new Date()) {
     const pending = await prisma.checklistItem.groupBy({ by: ['eventId'], where: { eventId: { in: events.map((e) => e.id) }, done: false }, _count: { _all: true } })
     const pendingBy = new Map(pending.map((p) => [p.eventId, p._count._all]))
 
+    // What the user has already told us about each occurrence (left / preparing / ready): such reminders are skipped.
+    const logs = await prisma.preparationLog.findMany({ where: { eventId: { in: events.map((e) => e.id) }, occurrenceStart: { gte: new Date(now.getTime() - 2 * 86_400_000) } }, select: { eventId: true, occurrenceStart: true, prepStartedAt: true, readyAt: true, leftAt: true } })
+    const logBy = new Map(logs.map((l) => [progressKey(l.eventId, l.occurrenceStart), l]))
+
     const rows = []
     for (const event of events) {
       const prefs = event.user.preference
       if (!prefs) continue
-      for (const { event: occ, at: start } of occurrencesOf(event, now, horizon, { max: 10 })) { // skipped occurrences are absent, edited ones carry their own times
+      for (const { event: occ, at: start, originalStart } of occurrencesOf(event, now, horizon, { max: 10 })) { // skipped occurrences are absent, edited ones carry their own times
+        const log = logBy.get(progressKey(event.id, originalStart))
         for (const n of dueNotifications({ event: occ, start, prefs, pendingCount: pendingBy.get(event.id) ?? 0, now })) {
+          if (suppressedByProgress(n.kind, log)) continue
           rows.push({ userId: event.userId, eventId: event.id, type: n.type, category: n.category, title: n.title.slice(0, 150), body: n.body.slice(0, 400), occurrenceStart: start, dedupeKey: n.dedupeKey })
         }
       }
     }
-    if (rows.length > 0) created += (await prisma.notification.createMany({ data: rows, skipDuplicates: true })).count
+    created += await insertNotifications(rows)
 
     cursor = events[events.length - 1].id
     if (events.length < PAGE) break

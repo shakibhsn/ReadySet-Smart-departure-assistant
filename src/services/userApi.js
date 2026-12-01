@@ -10,3 +10,7 @@ export const updateEmailPreferencesRequest = async (data) =>
 /** Starts an email change. The address only changes after the NEW address confirms the emailed link. */
 export const requestEmailChangeRequest = (newEmail, password) =>
   apiRequest('/users/me/email-change', { method: 'POST', body: { newEmail, password } })
+
+// When reminder emails are sent (separate from the on/off switches above). `supported: false` = a database update is pending.
+export const getEmailTimingRequest = async () => (await apiRequest('/users/me/email-reminder-timing')).data.timing
+export const updateEmailTimingRequest = async (leadMinutes) => (await apiRequest('/users/me/email-reminder-timing', { method: 'PATCH', body: { leadMinutes } })).data.timing

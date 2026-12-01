@@ -56,6 +56,12 @@ const schema = z.object({
   ROUTING_API_KEY: blank(z.string().min(10).optional()),
   ROUTING_URL: blank(z.url('must be a valid URL').optional()),
 
+  // Web Push (browser notifications that arrive even when ReadySet is closed). Generate once with: npx web-push generate-vapid-keys
+  // The PRIVATE key is a secret: backend/.env only, never VITE_*, never logged. The subject is a contact: mailto:you@example.com or an https URL.
+  VAPID_PUBLIC_KEY: blank(z.string().min(60).max(100).regex(/^[A-Za-z0-9_-]+$/, 'must be a URL-safe base64 key').optional()),
+  VAPID_PRIVATE_KEY: blank(z.string().min(30).max(60).regex(/^[A-Za-z0-9_-]+$/, 'must be a URL-safe base64 key').optional()),
+  VAPID_SUBJECT: blank(z.string().regex(/^(mailto:[^\s@]+@[^\s@]+|https:\/\/\S+)$/,'must be mailto:you@example.com or an https URL').optional()),
+
   // OpenRouter (https://openrouter.ai): one key, many models. ASSISTANT_MODEL is an OpenRouter model id such as openai/gpt-5.2.
   OPENROUTER_API_KEY: blank(z.string().min(10).optional()),
   ASSISTANT_MODEL: blank(z.string().min(3).max(100).regex(/^[A-Za-z0-9._:/-]+$/, 'must be an OpenRouter model id such as openai/gpt-5.2').default('openai/gpt-5.2')),
@@ -100,6 +106,12 @@ function loadEnv() {
   // refuse to start in production if it leaked in, so a local shadow URL can never be inherited there.
   if (env.NODE_ENV === 'production' && process.env.SHADOW_DATABASE_URL) {
     console.error('Refusing to start: SHADOW_DATABASE_URL must not be set in production (it is for local `prisma migrate dev` only).')
+    process.exit(1)
+  }
+  // ---- Web Push configuration safety checks (names only, never values) ----
+  const vapid = [env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.VAPID_SUBJECT]
+  if (vapid.some(Boolean) && !vapid.every(Boolean)) {
+    console.error('Invalid Web Push configuration:\n  - set all of VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT, or none of them')
     process.exit(1)
   }
   // ---- Routing configuration safety checks (names only, never values) ----

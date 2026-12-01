@@ -11,8 +11,9 @@ describe('notification priority', () => {
     expect(priorityFor('PREP_NOW')).toBe('high')
     expect(priorityFor('UPCOMING')).toBe('normal')
     expect(priorityFor('SOMETHING_NEW')).toBe('normal')
+    expect(priorityFor('WEATHER_ALERT')).toBe('high') // weather alerts are notable but never urgent
     expect(typesWithPriority('urgent')).toEqual(['DEPARTURE_NOW'])
-    expect(PRIORITIES.flatMap(typesWithPriority).sort()).toEqual(['CHECKLIST', 'DEPARTURE_NOW', 'DEPARTURE_SOON', 'PREP_NOW', 'PREP_SOON', 'UPCOMING'])
+    expect(PRIORITIES.flatMap(typesWithPriority).sort()).toEqual(['CHECKLIST', 'DEPARTURE_NOW', 'DEPARTURE_SOON', 'PREP_NOW', 'PREP_SOON', 'UPCOMING', 'WEATHER_ALERT'])
   })
 })
 

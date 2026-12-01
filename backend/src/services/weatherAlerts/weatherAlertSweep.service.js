@@ -1,5 +1,6 @@
 import { prisma, supportsField } from '../../config/database.js'
 import { logger } from '../../utils/logger.js'
+import { insertNotifications } from '../notification/insert.js'
 import { calculateDeparturePlan, resolveTimezone } from '../departure/departureCalculator.js'
 import { getLocationForecast } from '../explore/forecast.service.js'
 import { occurrencesOf } from '../occurrence.js'
@@ -92,7 +93,7 @@ export async function runWeatherAlertSweep(now = new Date(), deps = {}) {
         rows.push({ userId: event.userId, eventId: event.id, type: a.type, category: a.category, title: a.title.slice(0, 150), body: a.body.slice(0, 400), occurrenceStart: start, dedupeKey: weatherDedupeKey(event.id, start, a.kind) })
       }
     }
-    if (rows.length > 0) result.created += (await prisma.notification.createMany({ data: rows, skipDuplicates: true })).count
+    result.created += await insertNotifications(rows)
 
     cursor = events[events.length - 1].id
     if (events.length < PAGE) break

@@ -89,6 +89,8 @@ export function formToPayload(form) {
     startAt: `${form.date}T${form.startTime}`,
     timezone: form.timezone,
     destination: form.destination.trim() || null,
+    // The destination's map position: only when the user picked the place on the map/search AND the typed text is still that place.
+    ...(form.destPosition && form.destination.trim() === form.destPosition.name ? { destinationLatitude: form.destPosition.latitude, destinationLongitude: form.destPosition.longitude } : {}),
     notes: form.notes.trim() || null,
     travelDurationMinutes: Number(form.travelMinutes),
     preparationMinutes: Number(form.prepMinutes),
