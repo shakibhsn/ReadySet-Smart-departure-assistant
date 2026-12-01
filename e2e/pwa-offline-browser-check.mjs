@@ -8,7 +8,7 @@ import path from 'node:path'
 
 const EDGE = process.argv[5] ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const APP = process.argv[4] ?? 'http://localhost:4173'
-const API = process.argv[3] ?? 'http://localhost:4101/api'
+const API = process.argv[3] ?? `http://localhost:${process.env.E2E_API_PORT ?? 4111}/api`
 const OUT = process.argv[2]
 const results = []
 const check = (name, ok, detail = '') => { results.push({ name, ok, detail }); console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  -> ' + detail : ''}`) }
@@ -112,7 +112,7 @@ try {
   check('offline snapshot saved for user A (events + checklist)', Boolean(dump1?.events?.length) && Boolean(dump1?.checklists?.length) && dump1.session?.[0]?.userId === a.user.id, `events=${dump1?.events?.length} checklists=${dump1?.checklists?.length}`)
   check('no auth token or password stored in the offline database', !/token|password|eyJ/i.test(JSON.stringify(dump1)))
   const cacheKeys = await evalJs(`caches.keys().then(async ks => { const out = []; for (const k of ks) { const c = await caches.open(k); out.push(...(await c.keys()).map(r => r.url)) } return out })`)
-  check('service worker caches contain no API URLs', cacheKeys.length > 0 && !cacheKeys.some((u) => u.includes('/api/') || u.includes(':4101')), `${cacheKeys.length} cached files`)
+  check('service worker caches contain no API URLs', cacheKeys.length > 0 && !cacheKeys.some((u) => u.includes('/api/') || u.includes(':${process.env.E2E_API_PORT ?? 4111}')), `${cacheKeys.length} cached files`)
 
   // ---- screenshots: responsive + themes ----
   for (const [label, w, h, mobile] of [['desktop', 1280, 800, false], ['tablet', 820, 1100, false], ['mobile', 390, 844, true]]) {
