@@ -46,6 +46,9 @@ const fields = {
   startAt,
   timezone,
   destination: optionalText(255, 'Destination'),
+  // Optional map position of the destination (from the map or place search). Both or neither; used for weather alerts.
+  destinationLatitude: z.number({ error: 'Latitude must be a number' }).min(-90, 'Latitude must be between -90 and 90').max(90, 'Latitude must be between -90 and 90').nullish(),
+  destinationLongitude: z.number({ error: 'Longitude must be a number' }).min(-180, 'Longitude must be between -180 and 180').max(180, 'Longitude must be between -180 and 180').nullish(),
   notes: optionalText(2000, 'Notes'),
   travelDurationMinutes: z.number({ error: 'Travel duration must be a number' }).int('Travel duration must be a whole number').min(1, 'Travel duration must be at least 1 minute').max(1440, 'Travel duration must be at most 1440 minutes'),
   preparationMinutes: z.number({ error: 'Preparation time must be a number' }).int('Preparation time must be a whole number').min(0, 'Preparation time cannot be negative').max(1440, 'Preparation time must be at most 1440 minutes'),
@@ -54,13 +57,15 @@ const fields = {
   arrivalBufferMinutes: z.number({ error: 'Arrival buffer must be a number' }).int('Arrival buffer must be a whole number').min(0, 'Arrival buffer cannot be negative').max(1440, 'Arrival buffer must be at most 1440 minutes'),
 }
 
+const bothOrNeither = (d) => (d.destinationLatitude === undefined) === (d.destinationLongitude === undefined) && ((d.destinationLatitude ?? null) === null) === ((d.destinationLongitude ?? null) === null)
+
 // userId is intentionally NOT accepted: ownership always comes from the verified JWT.
 export const createEventSchema = z.strictObject({
   ...fields,
   priority: fields.priority.optional(), // defaults to normal
   timezone: timezone.optional(), // defaults to the user's saved timezone preference
   recurrence: recurrence.nullish(),
-})
+}).refine(bothOrNeither, { path: ['destinationLatitude'], message: 'Send both the latitude and the longitude, or neither' })
 
 export const updateEventSchema = z
   .strictObject({
@@ -69,6 +74,8 @@ export const updateEventSchema = z
     startAt: fields.startAt,
     timezone: fields.timezone,
     destination: fields.destination,
+    destinationLatitude: fields.destinationLatitude,
+    destinationLongitude: fields.destinationLongitude,
     notes: fields.notes,
     travelDurationMinutes: fields.travelDurationMinutes,
     preparationMinutes: fields.preparationMinutes,
@@ -78,6 +85,7 @@ export const updateEventSchema = z
     recurrence: recurrence.nullable(), // object = set/replace, null = remove, absent = unchanged
   })
   .partial()
+  .refine(bothOrNeither, { path: ['destinationLatitude'], message: 'Send both the latitude and the longitude, or neither' })
   .refine((d) => Object.keys(d).length > 0, { message: 'Provide at least one field to update' })
 
 export { recurrence as recurrenceSchema, fields as eventFields }

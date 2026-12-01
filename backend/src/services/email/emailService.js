@@ -50,6 +50,33 @@ async function updateLog(id, data) {
   }
 }
 
+/** A row left PENDING / RETRYING longer than this is treated as stuck (the process died while sending). */
+export const STUCK_AFTER_MS = 10 * 60_000
+/** A reminder is given up on after this many provider attempts in total (across sweeps). */
+export const MAX_TOTAL_ATTEMPTS = 9
+/** A failed reminder is retried by a later sweep, but not more often than this (the reminder's own 30-minute window also ends it). */
+export const RETRY_COOLDOWN_MS = 5 * 60_000
+
+/**
+ * Takes over an email row that FAILED, or has been stuck unsent, so the next sweep retries it instead of leaving the
+ * reminder undelivered for ever. Atomic: the row is claimed with a conditional update on its last-changed time, so two
+ * processes cannot both retry it. Sent (ACCEPTED) rows are never reclaimed, so nothing is ever delivered twice.
+ */
+async function reclaimLog(dedupeKey, now = new Date()) {
+  try {
+    const row = await prisma.emailLog.findUnique({ where: { dedupeKey } })
+    if (!row || row.status === 'ACCEPTED' || row.attempts >= MAX_TOTAL_ATTEMPTS) return null
+    const stuck = (row.status === 'PENDING' || row.status === 'RETRYING') && now.getTime() - row.updatedAt.getTime() > STUCK_AFTER_MS
+    const age = now.getTime() - row.updatedAt.getTime()
+    if (!(row.status === 'FAILED' && age >= RETRY_COOLDOWN_MS) && !stuck) return null
+    const claimed = await prisma.emailLog.updateMany({ where: { id: row.id, updatedAt: row.updatedAt, status: row.status }, data: { status: 'PENDING', errorCode: null } })
+    return claimed.count === 1 ? row : null
+  } catch (err) {
+    logger.error('email.reclaim_failed', { code: err?.code })
+    return null
+  }
+}
+
 /**
  * @param {{ type: string, to: string, userId?: string|null, template: { subject: string, html: string, text: string }, dedupeKey?: string|null }} args
  * @returns {Promise<{ status: 'ACCEPTED' | 'FAILED' | 'DUPLICATE', logId: string|null }>}
@@ -65,13 +92,20 @@ export async function sendEmail({ type, to, userId = null, template, dedupeKey =
       data: { userId, emailType: type, recipient, provider: activeProvider.name, status: 'PENDING', dedupeKey },
     })
   } catch (err) {
-    if (err?.code === 'P2002') return { status: 'DUPLICATE', logId: null } // already sent / being sent
+    if (err?.code === 'P2002') {
+      // The same reminder was tried before. If that attempt failed for good or got stuck (a crash mid-send), one process may take it over.
+      const taken = dedupeKey ? await reclaimLog(dedupeKey) : null
+      if (!taken) return { status: 'DUPLICATE', logId: null } // already sent / being sent / retried too often
+      log = taken
+    } else {
     logger.error('email.setup_failed', { type, code: err?.code ?? err?.name })
     if (!activeProvider) return { status: 'FAILED', logId: null }
     // Logging failed but the provider is available: still try to deliver an important email.
+    }
   }
 
   const { maxAttempts, baseDelayMs } = emailConfig.retry
+  const attemptsBefore = log?.attempts ?? 0 // earlier tries of a reclaimed reminder
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
@@ -83,13 +117,13 @@ export async function sendEmail({ type, to, userId = null, template, dedupeKey =
         text: template.text,
         idempotencyKey: log?.id ? `readyset/${type}/${log.id}` : undefined,
       })
-      await updateLog(log?.id, { status: 'ACCEPTED', attempts: attempt, providerMessageId: result.id ?? null, errorCode: null })
+      await updateLog(log?.id, { status: 'ACCEPTED', attempts: attemptsBefore + attempt, providerMessageId: result.id ?? null, errorCode: null })
       logger.info('email.accepted', { type, to: maskEmail(recipient), provider: activeProvider.name, attempt, messageId: result.id ?? null })
       return { status: 'ACCEPTED', logId: log?.id ?? null }
     } catch (err) {
       const code = err?.code ?? err?.name ?? 'provider_error'
       const retryable = Boolean(err?.retryable) && attempt < maxAttempts
-      await updateLog(log?.id, { status: retryable ? 'RETRYING' : 'FAILED', attempts: attempt, errorCode: String(code).slice(0, 60) })
+      await updateLog(log?.id, { status: retryable ? 'RETRYING' : 'FAILED', attempts: attemptsBefore + attempt, errorCode: String(code).slice(0, 60) })
       logger.warn(retryable ? 'email.retrying' : 'email.failed', { type, to: maskEmail(recipient), provider: activeProvider.name, attempt, code })
       if (!retryable) break
       await sleep(baseDelayMs * 2 ** (attempt - 1))

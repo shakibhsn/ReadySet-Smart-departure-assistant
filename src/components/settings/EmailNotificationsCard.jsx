@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react'
 import { Alert } from '@/components/common/Alert'
 import { Skeleton } from '@/components/common/LoadingSkeleton'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { EmailTimingSelect } from '@/components/settings/EmailTimingSelect'
 import { Switch } from '@/components/ui/switch'
 import { getEmailPreferencesRequest, updateEmailPreferencesRequest } from '@/services/userApi'
 
@@ -95,6 +96,7 @@ export function EmailNotificationsCard() {
             </div>
           </>
         )}
+        <EmailTimingSelect />
       </CardContent>
     </Card>
   )

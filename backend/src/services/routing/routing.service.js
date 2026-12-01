@@ -32,7 +32,7 @@ export function routingConfigFrom(env) {
 }
 
 /** Whether the app should offer estimates (no secrets in the reply). */
-export const routingStatus = (config) => ({ configured: config.configured, provider: config.configured ? config.label : null })
+export const routingStatus = (config, extra = {}) => ({ configured: config.configured, provider: config.configured ? config.label : null, ...extra })
 
 async function viaOpenRouteService({ origin, destination }, config, fetchFn) {
   const params = new URLSearchParams({ start: `${origin.longitude},${origin.latitude}`, end: `${destination.longitude},${destination.latitude}` })

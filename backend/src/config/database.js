@@ -12,4 +12,7 @@ export const prisma = new PrismaClient({
  * the client was regenerated for them, so code written ahead of a migration can never break existing endpoints
  * (the client is regenerated only together with the migration; see docs/MIGRATION_READINESS.md).
  */
+/** True when the GENERATED client knows this table (a model added by a migration that has not been applied is absent). */
+export const supportsModel = (model) => Boolean(Prisma.ModelName?.[model])
+
 export const supportsField = (model, field) => Boolean(Prisma[`${model}ScalarFieldEnum`]?.[field])

@@ -131,7 +131,7 @@ export function TravelEstimate({ onUse, destinationText }) {
             <Button type="button" size="sm" disabled={state.used} onClick={() => { onUse(result.durationMinutes); setState((s) => ({ ...s, used: true })) }}>
               {state.used ? <Check className="size-4" /> : null} {state.used ? 'Travel time set' : `Use ${result.durationMinutes} min as the travel time`}
             </Button>
-            {destinationText && to && <button type="button" onClick={() => destinationText(to.name)} className={cn('cursor-pointer text-xs font-semibold text-brand-700 hover:underline')}>Also use "{to.name}" as the destination</button>}
+            {destinationText && to && <button type="button" onClick={() => destinationText(to, Boolean(status.data?.destinationPositionStorable))} className={cn('cursor-pointer text-xs font-semibold text-brand-700 hover:underline')}>Also use "{to.name}" as the destination</button>}
           </div>
         </div>
       )}

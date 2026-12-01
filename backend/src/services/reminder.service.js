@@ -1,10 +1,11 @@
-import { prisma } from '../config/database.js'
+import { prisma, supportsField } from '../config/database.js'
 import { emailConfig } from '../config/email.config.js'
 import { logger } from '../utils/logger.js'
 import { eventReminderTemplate } from '../templates/eventReminderTemplate.js'
 import { queueEmail } from './email/emailService.js'
 import { calculateDeparturePlan, resolveTimezone } from './departure/departureCalculator.js'
 import { occurrencesOf } from './occurrence.js'
+import { progressKey, suppressedByProgress } from './notification/progress.js'
 
 /**
  * EMAIL REMINDERS (upcoming event / start preparing / time to leave)
@@ -28,6 +29,9 @@ import { occurrencesOf } from './occurrence.js'
 export const UPCOMING_LEAD_MINUTES = 60
 export const GRACE_MINUTES = 30
 export const SWEEP_INTERVAL_MS = 60_000
+export const EMAIL_LEAD_CHOICES = [0, 5, 10, 15, 30, 60] // minutes BEFORE each milestone; 0 = at the milestone (the default)
+export const emailLeadSupported = () => supportsField('UserPreference', 'emailReminderLeadMinutes')
+const leadOf = (prefs) => (EMAIL_LEAD_CHOICES.includes(prefs?.emailReminderLeadMinutes) ? prefs.emailReminderLeadMinutes : 0)
 const MIN = 60_000
 
 export function departurePlan(event, start) {
@@ -50,10 +54,11 @@ export function departurePlan(event, start) {
 export function dueReminders(event, start, prefs, now = new Date()) {
   if (now >= start) return []
   const plan = departurePlan(event, start)
+  const early = leadOf(prefs) * MIN // the user's own timing choice: send this long before each milestone
   const candidates = [
-    prefs.emailUpcomingReminders && { kind: 'upcoming', sendAt: new Date(start.getTime() - UPCOMING_LEAD_MINUTES * MIN) },
-    prefs.emailPrepReminders && { kind: 'prep', sendAt: plan.prepStart },
-    prefs.emailDepartureReminders && { kind: 'departure', sendAt: plan.departure },
+    prefs.emailUpcomingReminders && { kind: 'upcoming', sendAt: new Date(start.getTime() - UPCOMING_LEAD_MINUTES * MIN - early) },
+    prefs.emailPrepReminders && { kind: 'prep', sendAt: new Date(plan.prepStart.getTime() - early) },
+    prefs.emailDepartureReminders && { kind: 'departure', sendAt: new Date(plan.departure.getTime() - early) },
   ].filter(Boolean)
   return candidates.filter(({ sendAt }) => sendAt <= now && now - sendAt <= GRACE_MINUTES * MIN).map((c) => c.kind)
 }
@@ -75,7 +80,7 @@ export async function runReminderSweep(now = new Date()) {
       id: true,
       name: true,
       email: true,
-      preference: { select: { emailUpcomingReminders: true, emailPrepReminders: true, emailDepartureReminders: true } },
+      preference: { select: { emailUpcomingReminders: true, emailPrepReminders: true, emailDepartureReminders: true, ...(emailLeadSupported() && { emailReminderLeadMinutes: true }) } },
     },
   })
 
@@ -97,9 +102,14 @@ export async function runReminderSweep(now = new Date()) {
       take: 200,
     })
 
+    const logs = await prisma.preparationLog.findMany({ where: { userId: user.id, eventId: { in: events.map((e) => e.id) }, occurrenceStart: { gte: new Date(now.getTime() - 2 * 86_400_000) } }, select: { eventId: true, occurrenceStart: true, prepStartedAt: true, readyAt: true, leftAt: true } })
+    const logBy = new Map(logs.map((l) => [progressKey(l.eventId, l.occurrenceStart), l]))
+
     for (const event of events) {
-      for (const { event: occ, at: start } of occurrencesOf(event, now, horizon, { max: 10 })) { // skipped occurrences are absent, edited ones carry their own times
+      for (const { event: occ, at: start, originalStart } of occurrencesOf(event, now, horizon, { max: 10 })) { // skipped occurrences are absent, edited ones carry their own times
+        const log = logBy.get(progressKey(event.id, originalStart))
         for (const kind of dueReminders(occ, start, user.preference, now)) {
+          if (suppressedByProgress(kind, log)) continue // the user already told us they are ready / on their way
           const plan = departurePlan(occ, start)
           queueEmail({
             type: `EVENT_REMINDER_${kind.toUpperCase()}`,
@@ -110,6 +120,7 @@ export async function runReminderSweep(now = new Date()) {
               name: user.name,
               kind,
               event: occ,
+              leadMinutes: leadOf(user.preference),
               times: {
                 start: clock(start, event.timezone),
                 targetArrival: clock(plan.targetArrival, event.timezone),

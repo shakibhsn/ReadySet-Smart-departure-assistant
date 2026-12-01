@@ -148,9 +148,12 @@ try {
   const located = await waitFor(`document.body.innerText.includes('You are in')`, 15000)
   check('"Use my location" (after the click) selects the area containing the real position', located, (await crumbs()).join(' > '))
   await shot('04-use-my-location-desktop')
+  await send('Emulation.clearGeolocationOverride').catch(() => {}) // a denied permission must not be masked by an emulated position
+  await send('Browser.resetPermissions').catch(() => {})
   await send('Browser.setPermission', { permission: { name: 'geolocation' }, setting: 'denied', origin: APP }).catch(() => {})
   await goto(`${APP}/explore`, 2500)
   await waitFor(`!!document.querySelector('ul[aria-label="Divisions"]')`)
+  await sleep(1500)
   await clickButton(/Use my location/)
   const denied = await waitFor(`/denied|could not work out|too long/.test(document.body.innerText)`, 10000)
   check('a denied location leaves the map and lists working', denied && (await evalJs(`!!document.querySelector('ul[aria-label="Divisions"]')`)))

@@ -101,3 +101,29 @@ describe('TravelEstimate', () => {
     Reflect.deleteProperty(navigator, 'geolocation')
   })
 })
+
+describe('TravelEstimate: using the chosen place as the destination', () => {
+  it('hands over the whole place (with its position) and whether the server can store a position', async () => {
+    getRoutingStatus.mockResolvedValue({ configured: true, provider: 'OpenRouteService', destinationPositionStorable: true })
+    const useDestination = vi.fn()
+    render(<TravelEstimate onUse={vi.fn()} destinationText={useDestination} />)
+    await pick('From', 'Gul', 'Gulshan')
+    await pick('To', 'Mot', 'Motijheel')
+    await userEvent.click(screen.getByRole('button', { name: /Estimate travel time/ }))
+    await screen.findByText(/About 22 min/)
+    await userEvent.click(screen.getByRole('button', { name: /Also use "Motijheel" as the destination/ }))
+    expect(useDestination).toHaveBeenCalledWith(expect.objectContaining({ name: 'Motijheel', latitude: 23.73, longitude: 90.42 }), true)
+  })
+
+  it('says the position cannot be stored when the server cannot', async () => {
+    getRoutingStatus.mockResolvedValue({ configured: true, provider: 'OpenRouteService', destinationPositionStorable: false })
+    const useDestination = vi.fn()
+    render(<TravelEstimate onUse={vi.fn()} destinationText={useDestination} />)
+    await pick('From', 'Gul', 'Gulshan')
+    await pick('To', 'Mot', 'Motijheel')
+    await userEvent.click(screen.getByRole('button', { name: /Estimate travel time/ }))
+    await screen.findByText(/About 22 min/)
+    await userEvent.click(screen.getByRole('button', { name: /Also use "Motijheel" as the destination/ }))
+    expect(useDestination).toHaveBeenCalledWith(expect.objectContaining({ name: 'Motijheel' }), false)
+  })
+})

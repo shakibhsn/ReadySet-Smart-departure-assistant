@@ -105,7 +105,7 @@ describe('routing API', () => {
     const { api } = make(orsConfig)
     const { token } = await registerAndLogin()
     const res = await api().get('/api/routing/status').set(bearer(token))
-    expect(res.body.data).toEqual({ configured: true, provider: 'OpenRouteService' })
+    expect(res.body.data).toEqual({ configured: true, provider: 'OpenRouteService', destinationPositionStorable: expect.any(Boolean) })
     expect(JSON.stringify(res.body)).not.toContain(KEY)
   })
 
@@ -147,5 +147,39 @@ describe('routing API', () => {
     await send()
     await send()
     expect((await send()).status).toBe(429)
+  })
+})
+
+describe('destination position on events (needs a database update that is not applied yet)', () => {
+  const body = (extra = {}) => ({ title: 'Meeting', category: 'business', startAt: '2030-05-10T10:00', timezone: 'Asia/Dhaka', travelDurationMinutes: 30, preparationMinutes: 20, arrivalBufferMinutes: 10, ...extra })
+
+  it('an event without a position is created exactly as before, and the public event has no position fields yet', async () => {
+    const { token } = await registerAndLogin()
+    const res = await request(createApp({ authRateLimit: { limit: 1000 } })).post('/api/events').set(bearer(token)).send(body())
+    expect(res.status).toBe(201)
+    const supported = (await request(createApp({ authRateLimit: { limit: 1000 } })).get('/api/routing/status').set(bearer(token))).body.data.destinationPositionStorable
+    expect('destinationLatitude' in res.body.data.event).toBe(supported)
+  })
+
+  it('rejects a half position (400) and an impossible one (400)', async () => {
+    const { token } = await registerAndLogin()
+    const app = createApp({ authRateLimit: { limit: 1000 } })
+    for (const extra of [{ destinationLatitude: 23.8 }, { destinationLongitude: 90.4 }, { destinationLatitude: 123, destinationLongitude: 90 }, { destinationLatitude: 23.8, destinationLongitude: 'x' }]) {
+      expect((await request(app).post('/api/events').set(bearer(token)).send(body(extra))).status, JSON.stringify(extra)).toBe(400)
+    }
+  })
+
+  it('while the column does not exist, a position is refused (409) instead of being silently dropped, and nothing is saved', async () => {
+    const { token } = await registerAndLogin()
+    const app = createApp({ authRateLimit: { limit: 1000 } })
+    const storable = (await request(app).get('/api/routing/status').set(bearer(token))).body.data.destinationPositionStorable
+    const res = await request(app).post('/api/events').set(bearer(token)).send(body({ destinationLatitude: 23.8, destinationLongitude: 90.4 }))
+    if (!storable) {
+      expect(res.status).toBe(409)
+      expect(res.body.message).toMatch(/database update/)
+      expect((await request(app).get('/api/events').set(bearer(token))).body.data.events).toHaveLength(0)
+    } else {
+      expect(res.status).toBe(201)
+    }
   })
 })
