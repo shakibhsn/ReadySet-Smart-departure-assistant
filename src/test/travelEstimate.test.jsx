@@ -127,3 +127,35 @@ describe('TravelEstimate: using the chosen place as the destination', () => {
     expect(useDestination).toHaveBeenCalledWith(expect.objectContaining({ name: 'Motijheel' }), false)
   })
 })
+
+describe('TravelEstimate: automatic refresh', () => {
+  it('estimates by itself once both places are chosen, and again when a place changes, without touching the form', async () => {
+    const onUse = vi.fn()
+    render(<TravelEstimate onUse={onUse} />)
+    await pick('From', 'Gul', 'Gulshan')
+    expect(estimateTravelTime).not.toHaveBeenCalled() // one place is not enough
+    await pick('To', 'Mot', 'Motijheel')
+    expect(await screen.findByText(/About 22 min/, {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(estimateTravelTime).toHaveBeenCalledTimes(1) // no button press needed
+    estimateTravelTime.mockResolvedValue({ ...okEstimate, durationMinutes: 35, distanceMeters: 11000 })
+    await userEvent.click(screen.getByRole('button', { name: 'Clear to' }))
+    await userEvent.type(await screen.findByLabelText('To'), 'Mot')
+    await userEvent.click(await screen.findByRole('button', { name: /Motijheel/ }, { timeout: 4000 }))
+    expect(await screen.findByText(/About 35 min/, {}, { timeout: 4000 })).toBeInTheDocument()
+    expect(estimateTravelTime).toHaveBeenCalledTimes(2)
+    expect(onUse).not.toHaveBeenCalled() // the travel-time field is only ever changed by the user pressing "Use"
+  })
+
+  it('a slow older answer never replaces a newer one', async () => {
+    let releaseFirst
+    estimateTravelTime.mockImplementationOnce(() => new Promise((resolve) => { releaseFirst = () => resolve({ ...okEstimate, durationMinutes: 99 }) }))
+    render(<TravelEstimate onUse={vi.fn()} />)
+    await pick('From', 'Gul', 'Gulshan')
+    await pick('To', 'Mot', 'Motijheel')
+    await waitFor(() => expect(estimateTravelTime).toHaveBeenCalledTimes(1), { timeout: 4000 })
+    await userEvent.click(screen.getByRole('button', { name: 'Clear from' })) // the pair changed: the first request is now stale
+    releaseFirst()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(screen.queryByText(/About 99 min/)).not.toBeInTheDocument()
+  })
+})

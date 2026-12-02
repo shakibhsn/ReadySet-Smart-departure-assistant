@@ -1,5 +1,7 @@
 # Phases 3 to 6: what was built, how it works, what is not done
 
+> **Update 2026-12-02/03:** the `weather_location` and `phase_3_6` migrations were **applied** (dev, then test) after a verified backup/restore, so the "dormant until the migration" notes below no longer apply: destination positions, weather alert settings, email timing, push subscriptions and the stored weather location now run on PostgreSQL (29 real-database integration tests, `backend/tests/postgresIntegration.test.js`). Still open: see `docs/PRODUCTION_READINESS.md` and `docs/proposed/phase_7/`.
+
 Everything below follows the safety rules: no migration was applied, no database was reset or dropped, no password or role was changed, no secret appears in any file or log. Features that need a database change are written so they stay **dormant and honest** (they say "needs a database update that has not been applied") until you approve `docs/proposed/phase_3_6/`.
 
 ## Phase 3: Smart departure recommendation

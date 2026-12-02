@@ -14,3 +14,8 @@ export const requestEmailChangeRequest = (newEmail, password) =>
 // When reminder emails are sent (separate from the on/off switches above). `supported: false` = a database update is pending.
 export const getEmailTimingRequest = async () => (await apiRequest('/users/me/email-reminder-timing')).data.timing
 export const updateEmailTimingRequest = async (leadMinutes) => (await apiRequest('/users/me/email-reminder-timing', { method: 'PATCH', body: { leadMinutes } })).data.timing
+
+// The weather location, kept per user on the server so it follows them across devices. `supported: false` = nothing can be stored there.
+export const getWeatherLocationRequest = async () => (await apiRequest('/users/me/weather-location')).data
+export const saveWeatherLocationRequest = async (location) => (await apiRequest('/users/me/weather-location', { method: 'PUT', body: location })).data
+export const clearWeatherLocationRequest = async () => (await apiRequest('/users/me/weather-location', { method: 'DELETE' })).data

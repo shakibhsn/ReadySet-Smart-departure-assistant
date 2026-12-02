@@ -1,0 +1,92 @@
+[
+  {
+    "name": "Saved places: a new account sees the empty state",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Saved places: an empty name is rejected with a message and nothing is saved",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Saved places: adding a place saves it in PostgreSQL and shows the \"Default start\" badge",
+    "ok": true,
+    "detail": "[[\"Home\",true]]"
+  },
+  {
+    "name": "Saved places: \"Set as default\" moves the default to the other place (only one default)",
+    "ok": true,
+    "detail": "[[\"Home\",false],[\"Office\",true]]"
+  },
+  {
+    "name": "Saved places: the edit form opens in place with the current values",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Saved places: editing saves the new name",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Saved places: another user's place is never shown",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Saved places: no horizontal overflow on a phone",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Saved places: deleting asks for confirmation first (nothing removed yet)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Saved places: confirming deletes only that place",
+    "ok": true,
+    "detail": "[\"Head office\"]"
+  },
+  {
+    "name": "Saved places: the other user's place is untouched",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Analytics: a new account sees the empty state, not zeros or invented numbers",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Analytics: with events present the figures appear (no empty state)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Analytics: the checklist numbers on screen equal the API numbers from the database",
+    "ok": true,
+    "detail": "api: 2 of 4"
+  },
+  {
+    "name": "Analytics: choosing a range without events shows the empty state again",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Analytics: a start date after the end date is refused with a message",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Analytics: one user's events never appear in another user's statistics",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "name": "Analytics: no horizontal overflow on a phone",
+    "ok": true,
+    "detail": ""
+  }
+]

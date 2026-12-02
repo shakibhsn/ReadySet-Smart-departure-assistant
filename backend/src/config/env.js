@@ -46,6 +46,10 @@ const schema = z.object({
   EMAIL_VERIFICATION_REQUIRED: blank(flag),
   EMAIL_REMINDERS_ENABLED: blank(flag),
 
+  // Number of reverse proxies (load balancer, CDN) in front of the API whose X-Forwarded-For header may be trusted, so per-IP rate
+  // limits see the real client. 0 = none (direct connections). Never set it higher than the real number of proxies: clients could then spoof their IP.
+  TRUST_PROXY: blank(z.coerce.number().int().min(0).max(5).default(0)),
+
   // ---- AI Departure Assistant (optional: without a key the assistant answers from rules, never from a model) ----
   // Weather & Explore: the Overpass (OpenStreetMap) API used for nearby places. The public instance is shared and rate limited.
   // One URL, or several separated by commas (tried in order: the main server can be slow, so a mirror is the fallback).

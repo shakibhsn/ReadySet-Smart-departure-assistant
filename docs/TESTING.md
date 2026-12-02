@@ -15,9 +15,9 @@ Everything below runs from the repository root. Database tests use **only** `rea
 ## What exists (latest full run)
 | Suite | Result |
 |---|---|
-| Frontend (`npm test`) | 428 tests, 29 files |
+| Frontend (`npm test`) | 437 tests, 30 files |
 | Backend pure (`test:pure`) | 242 tests, 12 files |
-| Backend with database (`npm --prefix backend test`) | 828 tests, 36 files (2 files needed one automatic re-run for the known Windows worker crash) |
+| Backend with database (`npm --prefix backend test`) | 910 tests, 38 files, including 29 post-migration PostgreSQL integration tests and 53 security tests (3 files needed one automatic re-run for the known Windows worker crash) |
 | Lint / build | clean / passes (main chunk about 690 kB / 204 kB gzip, Explore page 169 kB loaded only when opened) |
 
 Coverage by area: authentication and per-user isolation; events, recurrence, exceptions, templates; the departure engine; conflicts (including priority ordering); checklist, packing, saved places; email; notifications (priority, snooze, dedupe, reminder timing); preparation profile (tap-to-log, percentiles, overrides, erase); analytics and weekly planner; the AI assistant (routing, injection, provider failure, signed confirmation tokens); PWA manifest and service worker rules; offline store, sync queue, user isolation of background work; Weather & Explore (provider mapping, caching, stale fallback, validation, rate limit, privacy of provider requests, location persistence, search, weather card, destinations, recommendation rules, map).

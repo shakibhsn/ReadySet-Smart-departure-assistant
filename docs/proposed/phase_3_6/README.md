@@ -1,6 +1,6 @@
 # Proposed migration `phase_3_6` (prepared, NOT applied)
 
-Status: **waiting for your separate written approval.** Nothing in this folder has been run against any database. The files are not in `backend/prisma/migrations/` and `schema.prisma` is unchanged, so `migrate deploy` cannot pick them up by accident.
+Status: **APPLIED on 2026-12-02** to `readyset_isolated_dev` and then `readyset_isolated_test` (after a verified backup and restore into new scratch databases), together with `weather_location`, as migrations `20261126000000_weather_location` and `20261127000000_phase_3_6`. The text below is the original proposal and is kept for the record; the folder files were copied byte-for-byte into `backend/prisma/migrations/`.
 
 ## What it adds (additive only)
 | Change | Used by | Existing data |
