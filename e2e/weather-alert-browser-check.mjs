@@ -91,6 +91,25 @@ try {
   await sleep(800)
   check('clicking the switch while unsupported sends no change to the server', prefs.supported || patches.length === 0, JSON.stringify(patches))
   check('the real API reports the defaults (60 %, 2 hours) and refuses changes with 409', prefs.supported || ((await api('/users/me/weather-alert-preferences', { method: 'PATCH', token, body: { leadMinutes: 60 } })).status === 409 && prefs.rainThresholdPercent === 60 && prefs.leadMinutes === 120))
+  if (prefs.supported) {
+    // the real save path: change settings through the UI, check PostgreSQL via the API, then reload and see them again
+    const setSelect = (label, value) => evalJs(`(() => { const l = [...document.querySelectorAll('label')].find((x) => x.innerText.trim().startsWith(${JSON.stringify(label)})); const i = l?.querySelector('select') ?? document.getElementById(l?.htmlFor); if (!i) return false; Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(i, ${JSON.stringify(value)}); i.dispatchEvent(new Event('change', { bubbles: true })); return true })()`)
+    check('Settings: the card is editable (not locked) when the database supports it', !/need a database update that has not been applied/.test(t))
+    // the generic click above already switched alerts off; switch them on again so the selects are enabled, edit them, then switch off
+    await evalJs(`document.querySelector('button[role=switch][aria-label="Send weather alerts"]')?.click(); true`); await sleep(1500)
+    await setSelect('Alert when rain chance is at least', '80'); await sleep(1200)
+    await setSelect('Send the alert', '60'); await sleep(1200)
+    await evalJs(`document.querySelector('button[role=switch][aria-label="Send weather alerts"]')?.click(); true`); await sleep(1500)
+    let saved = (await api('/users/me/weather-alert-preferences', { token })).body.data.preferences
+    check('Settings: changes made in the browser are stored in PostgreSQL', saved.enabled === false && saved.rainThresholdPercent === 80 && saved.leadMinutes === 60, JSON.stringify([saved.enabled, saved.rainThresholdPercent, saved.leadMinutes]))
+    await goto(`${APP}/settings`, 2500)
+    await waitFor(`document.body.innerText.includes('Weather alerts')`, 10000)
+    const sw = await evalJs(`document.querySelector('button[role=switch][aria-label="Send weather alerts"]')?.getAttribute('aria-checked')`)
+    check('Settings: after a reload the browser shows the stored values', sw === 'false', 'switch aria-checked=' + sw)
+    await evalJs(`document.querySelector('button[role=switch][aria-label="Send weather alerts"]')?.click(); true`); await sleep(1500)
+    saved = (await api('/users/me/weather-alert-preferences', { token })).body.data.preferences
+    check('Settings: switching alerts back on is stored too', saved.enabled === true)
+  }
   check('invalid values are rejected (400)', (await api('/users/me/weather-alert-preferences', { method: 'PATCH', token, body: { rainThresholdPercent: 55 } })).status === 400)
   await evalJs(`document.querySelector('button[role=switch][aria-label="Send weather alerts"]')?.scrollIntoView({ block: 'center' }); true`)
   await sleep(400)

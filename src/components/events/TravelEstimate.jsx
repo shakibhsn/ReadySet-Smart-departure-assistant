@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Check, Compass, LocateFixed, Loader2, Route, Search, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
@@ -86,9 +86,20 @@ export function TravelEstimate({ onUse, destinationText }) {
   const [to, setTo] = useState(null)
   const [state, setState] = useState({ busy: false, result: null, error: '', used: false })
 
-  const reset = () => setState({ busy: false, result: null, error: '', used: false })
+  const latest = useRef(0) // only the newest request may update the screen (a slow, older answer is ignored)
+  const configured = Boolean(status.data?.configured)
+  const reset = () => { latest.current += 1; setState({ busy: false, result: null, error: '', used: false, refreshed: false }) }
   const pickFrom = (p) => { setFrom(p); reset() }
   const pickTo = (p) => { setTo(p); reset() } // a different destination makes any earlier estimate wrong
+
+  // Automatic refresh: as soon as both places are chosen, and whenever either one changes, the route is estimated again.
+  // Nothing is written to the form by this: the number only goes into the travel-time field when the user presses "Use".
+  useEffect(() => {
+    if (!configured || !from || !to) return undefined
+    const timer = setTimeout(() => run(true), 500)
+    return () => clearTimeout(timer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [configured, from, to])
 
   if (status.loading && !status.data) return null
   if (!status.data?.configured) {
@@ -100,13 +111,14 @@ export function TravelEstimate({ onUse, destinationText }) {
     )
   }
 
-  const run = async () => {
-    setState({ busy: true, result: null, error: '', used: false })
+  async function run(automatic = false) {
+    const mine = ++latest.current
+    setState((s) => ({ busy: true, result: null, error: '', used: false, refreshed: automatic && Boolean(s.result) }))
     try {
       const result = await estimateTravelTime({ latitude: from.latitude, longitude: from.longitude }, { latitude: to.latitude, longitude: to.longitude })
-      setState({ busy: false, result, error: '', used: false })
+      if (mine === latest.current) setState((s) => ({ busy: false, result, error: '', used: false, refreshed: s.refreshed }))
     } catch (error) {
-      setState({ busy: false, result: null, error: error.message, used: false })
+      if (mine === latest.current) setState({ busy: false, result: null, error: error.message, used: false, refreshed: false })
     }
   }
   const { result } = state
@@ -118,7 +130,7 @@ export function TravelEstimate({ onUse, destinationText }) {
         <PlacePick label="From" value={from} onChange={pickFrom} allowCurrent />
         <PlacePick label="To" value={to} onChange={pickTo} />
       </div>
-      <Button type="button" variant="outline" size="sm" disabled={!from || !to || state.busy} onClick={run}>
+      <Button type="button" variant="outline" size="sm" disabled={!from || !to || state.busy} onClick={() => run(false)}>
         {state.busy ? <Loader2 className="size-4 animate-spin" /> : <Route className="size-4" />} Estimate travel time
       </Button>
       {state.error && <p role="alert" className="text-sm text-rose-700">{state.error}</p>}
@@ -126,7 +138,8 @@ export function TravelEstimate({ onUse, destinationText }) {
       {result?.status === 'ok' && (
         <div role="status" className="space-y-2 rounded-xl bg-brand-50/60 p-3 text-sm">
           <p><strong>About {result.durationMinutes} min</strong> by road ({km(result.distanceMeters)}).</p>
-          <p className="text-xs text-muted">Estimate from {result.provider} at typical speeds. It does not include live traffic and is not guaranteed; add a safety buffer.</p>
+          {state.refreshed && <p className="text-xs font-medium text-brand-700">Updated for the places you changed. Press the button below to use the new time; the travel-time field was not changed.</p>}
+          <p className="text-xs text-muted">Estimate from {result.provider} at typical speeds. It does not include live traffic and is not guaranteed; add a safety buffer. It updates by itself when you change a place, and does not depend on the event time.</p>
           <div className="flex flex-wrap items-center gap-2">
             <Button type="button" size="sm" disabled={state.used} onClick={() => { onUse(result.durationMinutes); setState((s) => ({ ...s, used: true })) }}>
               {state.used ? <Check className="size-4" /> : null} {state.used ? 'Travel time set' : `Use ${result.durationMinutes} min as the travel time`}

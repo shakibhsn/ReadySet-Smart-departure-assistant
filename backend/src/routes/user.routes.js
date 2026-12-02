@@ -11,6 +11,8 @@ import { getEmailTiming, updateEmailTiming } from '../services/emailTiming.servi
 import { EMAIL_LEAD_CHOICES } from '../services/reminder.service.js'
 import { updateWeatherAlertPrefsSchema } from '../schemas/weatherAlert.schema.js'
 import { getWeatherAlertPreferences, updateWeatherAlertPreferences } from '../services/weatherAlerts/weatherAlertPrefs.service.js'
+import { weatherLocationSchema } from '../schemas/weatherLocation.schema.js'
+import { clearWeatherLocation, getWeatherLocation, setWeatherLocation } from '../services/weatherLocation.service.js'
 import { sendSuccess } from '../utils/apiResponse.js'
 import { makeLimiter } from './auth.routes.js'
 
@@ -30,6 +32,9 @@ export function createUserRouter({ authRateLimit } = {}) {
   router.patch('/me/email-reminder-timing', validate(z.strictObject({ leadMinutes: z.number({ error: 'leadMinutes must be a number' }).refine((v) => EMAIL_LEAD_CHOICES.includes(v), `leadMinutes must be one of ${EMAIL_LEAD_CHOICES.join(', ')}`) })), async (req, res) => sendSuccess(res, 200, 'Email reminder timing updated', { timing: await updateEmailTiming(req.userId, req.body.leadMinutes) }))
   router.get('/me/weather-alert-preferences', async (req, res) => sendSuccess(res, 200, 'Weather alert preferences retrieved', { preferences: await getWeatherAlertPreferences(req.userId) }))
   router.patch('/me/weather-alert-preferences', validate(updateWeatherAlertPrefsSchema), async (req, res) => sendSuccess(res, 200, 'Weather alert preferences updated', { preferences: await updateWeatherAlertPreferences(req.userId, req.body) }))
+  router.get('/me/weather-location', async (req, res) => sendSuccess(res, 200, 'Weather location retrieved', await getWeatherLocation(req.userId)))
+  router.put('/me/weather-location', validate(weatherLocationSchema), async (req, res) => sendSuccess(res, 200, 'Weather location saved', await setWeatherLocation(req.userId, req.body)))
+  router.delete('/me/weather-location', async (req, res) => sendSuccess(res, 200, 'Weather location cleared', await clearWeatherLocation(req.userId)))
   router.post('/me/email-change', makeLimiter(5, authRateLimit), validate(requestEmailChangeSchema), controller.requestEmailChange)
   return router
 }

@@ -1,9 +1,10 @@
 import cors from 'cors'
 import express from 'express'
 import helmet from 'helmet'
+import { prisma } from './config/database.js'
 import { env } from './config/env.js'
 import { errorHandler, notFoundHandler } from './middleware/error.middleware.js'
-import { createAuthRouter } from './routes/auth.routes.js'
+import { createAuthRouter, makeLimiter } from './routes/auth.routes.js'
 import checklistRoutes, { templatesRouter } from './routes/checklist.routes.js'
 import { occurrenceRouter, scheduleRouter, templateRouter } from './routes/schedule.routes.js'
 import { forgotRouter, packingRouter, packingTemplatesRouter, placesRouter } from './routes/packing.routes.js'
@@ -24,12 +25,25 @@ export function createApp(options = {}) {
   const app = express()
 
   app.disable('x-powered-by')
+  if (env.TRUST_PROXY > 0) app.set('trust proxy', env.TRUST_PROXY)
   app.use(helmet())
   // Bearer-token auth: no cookies, so credentialed CORS is not needed. Only the configured frontend origin is allowed.
-  app.use(cors({ origin: env.FRONTEND_URL, methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'] }))
+  app.use(cors({ origin: env.FRONTEND_URL, methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'] }))
   app.use(express.json({ limit: '10kb' }))
 
   app.get('/api/health', (_req, res) => res.json({ success: true, message: 'ok', data: {} }))
+  // Readiness (for a load balancer): 200 only if the database answers. It reveals nothing about the failure.
+  app.get('/api/health/ready', async (_req, res) => {
+    try {
+      await prisma.$queryRaw`select 1`
+      res.json({ success: true, message: 'ready', data: {} })
+    } catch {
+      res.status(503).json({ success: false, message: 'not ready', errors: [] })
+    }
+  })
+  // Backstop for every API route (the sensitive ones have their own, much stricter limits). Generous: ~200 requests a minute per IP.
+  // Off in the test environment, where one IP runs thousands of requests on purpose; `options.apiRateLimit` can force it on.
+  if (options.apiRateLimit || env.NODE_ENV !== 'test') app.use('/api', makeLimiter(3000, options.apiRateLimit))
   app.use('/api/auth', createAuthRouter(options))
   app.use('/api/users', createUserRouter(options))
   // Per-event sub-resources first; they only match /:id/checklist... and /:id/weather.

@@ -1,10 +1,8 @@
 // The user's chosen weather location and temperature unit.
 //
-// STORAGE (temporary): ReadySet has no database field that can hold a coordinate location (saved places are address text
-// only, and user_preferences has no location columns). Until a schema change is approved (see docs/WEATHER_EXPLORE.md),
-// the choice is kept in this browser's localStorage, keyed by user id, so it survives reloads and logging out and in
-// on this device, and one user's choice is never shown to another. All access goes through this file, so moving to
-// server-side storage later changes only this module.
+// STORAGE: the server copy (user_preferences.weather_location, synced by useWeatherLocation) is the source of truth when it exists,
+// so the choice follows the user to another device. This file is the browser copy, kept in localStorage keyed by user id: it is
+// the instant/offline fallback, survives reloads and logging out and in, and one user's choice is never shown to another.
 
 const KEY = (userId) => `readyset.weatherLocation.v1:${userId}`
 const UNIT_KEY = 'readyset.temperatureUnit'

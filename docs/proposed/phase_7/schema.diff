@@ -1,0 +1,38 @@
+  checklistOccurrenceTicks  ChecklistOccurrenceTick[]
+  pushDeliveryLogs          PushDeliveryLog[]
+  occurrenceTicks ChecklistOccurrenceTick[]
+  // Map position of the place (both or neither; CHECK constraint in the migration).
+  latitude  Float?
+  longitude Float?
+}
+
+// Per-occurrence checklist completion for repeating events: one row per (item, occurrence) that was ticked.
+model ChecklistOccurrenceTick {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  itemId          String   @map("item_id") @db.Uuid
+  occurrenceStart DateTime @map("occurrence_start")
+  completedAt     DateTime @default(now()) @map("completed_at")
+
+  user User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  item ChecklistItem @relation(fields: [itemId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, occurrenceStart])
+  @@index([userId, occurrenceStart])
+  @@map("checklist_occurrence_ticks")
+}
+
+// One row per push attempt (no endpoint, key or message text is stored).
+model PushDeliveryLog {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  subscriptionId String?  @map("subscription_id") @db.Uuid
+  notificationId String?  @map("notification_id") @db.Uuid
+  status         String   @db.VarChar(8)
+  httpStatus     Int?     @map("http_status")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("push_delivery_logs")

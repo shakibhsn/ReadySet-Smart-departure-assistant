@@ -1,6 +1,6 @@
 # Proposed migration: `weather_location` (NOT applied)
 
-**Status: prepared only.** Nothing here is in `backend/prisma/` and nothing has been run. It becomes a real migration only after your explicit written approval.
+**Status: APPLIED on 2026-12-02** (dev, then test) as `20261126000000_weather_location`, in one run with `phase_3_6`. Server-side storage (`GET/PUT/DELETE /api/users/me/weather-location`) and the browser sync (`useWeatherLocation`) are implemented and tested. The text below is the original proposal.
 
 ## Why
 The weather location chosen in Weather & Explore is kept in the browser's `localStorage` (per user). That survives reloads and logging out and in **on the same browser** but not on another device. Saved places hold address text only, so nothing in the database can store coordinates.

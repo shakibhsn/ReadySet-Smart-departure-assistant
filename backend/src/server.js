@@ -17,6 +17,8 @@ const server = app.listen(env.PORT, () => {
 })
 
 const shutdown = async () => {
+  // Open keep-alive connections can hold server.close() forever: give in-flight work 10 seconds, then leave anyway.
+  setTimeout(() => process.exit(1), 10_000).unref()
   stopReminderScheduler()
   stopNotificationScheduler()
   server.close(async () => {
@@ -25,5 +27,7 @@ const shutdown = async () => {
     process.exit(0)
   })
 }
+// A rejected promise nobody handled is logged (message only: it may carry user input) instead of silently ending the process.
+process.on('unhandledRejection', (reason) => console.error('Unhandled promise rejection:', reason?.name ?? typeof reason, reason?.code ?? ''))
 process.on('SIGINT', shutdown)
 process.on('SIGTERM', shutdown)

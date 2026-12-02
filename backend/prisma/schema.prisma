@@ -38,6 +38,7 @@ model User {
   forgottenReports          ForgottenItemReport[]
   savedPlaces               SavedPlace[]
   preparationLogs           PreparationLog[]
+  pushSubscriptions         PushSubscription[]
 
   @@map("users")
 }
@@ -68,6 +69,13 @@ model UserPreference {
   // Adaptive preparation profile: the user can switch it off, and keep their own per-category values ({category: {prepMinutes, bufferMinutes}}).
   adaptiveProfileEnabled      Boolean  @default(true) @map("adaptive_profile_enabled")
   preparationOverrides        Json?    @map("preparation_overrides")
+  // The weather location chosen in Weather & Explore: {name, area, latitude, longitude, country, source}. NULL = not chosen.
+  weatherLocation             Json?    @map("weather_location")
+  // Weather-aware departure alerts and the email reminder timing (CHECK constraints live in the migration).
+  weatherAlertsEnabled        Boolean  @default(true) @map("weather_alerts_enabled")
+  weatherRainThreshold        Int      @default(60) @map("weather_rain_threshold")
+  weatherAlertLeadMinutes     Int      @default(120) @map("weather_alert_lead_minutes")
+  emailReminderLeadMinutes    Int      @default(0) @map("email_reminder_lead_minutes")
   createdAt                   DateTime @default(now()) @map("created_at")
   updatedAt                   DateTime @updatedAt @map("updated_at")
 
@@ -106,6 +114,9 @@ model Event {
   startAt               DateTime @map("start_at") // absolute UTC instant of the first occurrence
   timezone              String   @db.VarChar(64) // IANA zone the user meant the local time in
   destination           String?  @db.VarChar(255)
+  // Map position of the destination (both or neither; enforced by a CHECK constraint in the migration).
+  destinationLatitude   Float?   @map("destination_latitude")
+  destinationLongitude  Float?   @map("destination_longitude")
   notes                 String?  @db.VarChar(2000)
   travelDurationMinutes Int      @map("travel_duration_minutes")
   preparationMinutes    Int      @map("preparation_minutes")
@@ -352,4 +363,22 @@ model PreparationLog {
   @@unique([userId, eventId, occurrenceStart])
   @@index([userId, occurrenceStart(sort: Desc)])
   @@map("preparation_logs")
+}
+
+model PushSubscription {
+  id            String    @id @default(uuid()) @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  endpoint      String    @unique @db.VarChar(1000)
+  p256dh        String    @db.VarChar(200)
+  auth          String    @db.VarChar(60)
+  userAgent     String?   @map("user_agent") @db.VarChar(200)
+  failureCount  Int       @default(0) @map("failure_count")
+  lastSuccessAt DateTime? @map("last_success_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_subscriptions")
 }
