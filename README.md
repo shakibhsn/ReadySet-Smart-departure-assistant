@@ -11,6 +11,27 @@ frontend (repo root)   React 19 · Vite · Tailwind v4 · React Router · date-f
 backend/               Express 5 · Prisma 6 · PostgreSQL · JWT · bcrypt · Zod        http://localhost:5174
 ```
 
+## Preview
+Screenshots from a production build with throwaway test accounts (no real data, no keys). More are listed in section 14.
+
+| | |
+|---|---|
+| ![Dashboard](docs/screenshots/redesign/dashboard-desktop.png) | ![Dashboard on a phone](docs/screenshots/redesign/dashboard-mobile.png) |
+| **Dashboard**: next departure, weather, checklist | **Mobile layout** |
+| ![Weekly planner](docs/screenshots/phase2/events-03-planner.png) | ![Bangladesh destination map](docs/screenshots/bangladesh-map/01-overview-desktop.png) |
+| **Planner**: preparation start, departure time, expected arrival | **Interactive Bangladesh map**: division, district, upazila |
+| ![Analytics](docs/screenshots/phase7/analytics-02-with-data.png) | ![Saved places](docs/screenshots/phase7/places-02-added.png) |
+| **Analytics** from your own events and checklists | **Saved places** with a default start |
+
+## What it does
+- **Works backwards from an event:** `preparation start = departure - preparation time`, `departure = event start - arrival buffer - travel time`, plus an expected arrival time. All times are estimates, not guarantees.
+- **Travel-time estimates** from a real routing provider (OpenRouteService, or your own OSRM server), always labelled as estimates without live traffic. Without a provider it says so and you enter the time yourself.
+- **Weather-aware alerts** (rain, severe weather, wind, heat) from a fresh forecast for your destination, never guessed.
+- **Recurring events** (daily, weekly on chosen days, monthly) with skipped and edited single occurrences.
+- **Reminders** by in-app notification, email (Resend) and browser push (VAPID), without duplicates, and skipped once you pressed "I left".
+- **Checklists and packing**, saved places, an adaptive preparation profile, a weekly planner with analytics, an optional AI assistant (rules only without a key), an installable PWA with an offline checklist, and **Weather & Explore** with an interactive Bangladesh map.
+- **Safety first:** the database only ever uses its own isolated PostgreSQL databases; no secret is stored in the repository. See `docs/PRODUCTION_READINESS.md` for the security review and the deployment checklist.
+
 ## 1. First-time setup
 
 ### 1a. Install dependencies
